@@ -34,7 +34,7 @@ h1 small{display:block;font:400 10px var(--arcade);color:var(--n1);margin-bottom
 label.nm{display:block;font-weight:800;margin:6px 0 4px}
 input.nm{width:100%;border:3px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:3px solid var(--line);border-radius:14px;padding:11px 18px;font:800 17px var(--display);cursor:pointer;background:var(--n4);box-shadow:4px 4px 0 var(--line);margin:6px 6px 0 0;touch-action:manipulation}
-.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line)}
+.btn{text-decoration:none}.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line)}
 .btn.line{background:#fff}.btn.red{background:var(--n1);color:#fff}.btn.blue{background:var(--n3);color:#fff}.btn.green{background:var(--n2);color:#fff}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .parts{display:grid;gap:10px;margin-top:12px}
@@ -116,6 +116,9 @@ table.esc th,table.esc td{border-bottom:2px dashed #e1e4ec;padding:6px;text-alig
 .fb.plain{background:none;padding:0}
 .opt.chosen{background:#fff4c2;border-color:var(--line);box-shadow:3px 3px 0 var(--line)}
 .mi.lockd{cursor:default}
+.codebox{border:3px dashed var(--line);border-radius:14px;padding:10px;margin:12px 0;background:#fff;text-align:center}
+.codebox small{display:block;font:400 9px var(--arcade);color:var(--soft);margin-bottom:6px}
+.codebox code{display:block;font:700 13px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:all;background:#fff4c2;border-radius:8px;padding:8px;margin-bottom:4px}
 footer.legal{margin-top:20px;padding-top:12px;border-top:3px solid var(--line);font-size:12px;color:var(--soft);text-align:center}
 footer.legal .lgl{border:0;background:none;color:var(--n1);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
 .modal{position:fixed;inset:0;background:rgba(20,16,26,.55);display:none;place-items:center;padding:16px;z-index:9}
@@ -156,6 +159,24 @@ const ENVIO={
  nombre:"", curso:"", nota:"",          // p. ej. "entry.123456789"
  etiqueta:"Esquema Navidades del mundo"  // se manda en «Curso» para saber de qué prueba es
 };
+
+/* ===== Código de nota firmado (no se puede cambiar sin que se note) ===== */
+const GK="pj1vOPZp8BCuIBUa4lnL-E5JBzlyMvlz";
+const _te=new TextEncoder(),_td=new TextDecoder();
+async function _hmac(data){const k=await crypto.subtle.importKey("raw",_te.encode(GK),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",k,data));}
+async function _ks(salt,n){let out=new Uint8Array(0),i=0;while(out.length<n){const h=new Uint8Array(await crypto.subtle.digest("SHA-256",_te.encode(GK+"|"+Array.from(salt).join(",")+"|"+(i++))));const t=new Uint8Array(out.length+h.length);t.set(out);t.set(h,out.length);out=t;}return out.slice(0,n);}
+const _b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const _unb64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+async function crearCodigo(campos){ // campos: array de textos/números
+ const p=_te.encode(campos.join("|")),salt=crypto.getRandomValues(new Uint8Array(4)),ks=await _ks(salt,p.length),enc=p.map((b,i)=>b^ks[i]);
+ const body=new Uint8Array(1+4+enc.length);body[0]=1;body.set(salt,1);body.set(enc,5);
+ const mac=(await _hmac(body)).slice(0,8);const all=new Uint8Array(body.length+8);all.set(body);all.set(mac,body.length);
+ return "GRAC-"+_b64(all);}
+async function leerCodigo(code){try{
+ const all=_unb64(code.replace(/^GRAC-/,"").trim());if(all.length<14||all[0]!==1)return null;
+ const body=all.slice(0,all.length-8),mac=all.slice(all.length-8),m2=(await _hmac(body)).slice(0,8);
+ if(!mac.every((b,i)=>b===m2[i]))return null;
+ const salt=body.slice(1,5),enc=body.slice(5),ks=await _ks(salt,enc.length);return _td.decode(enc.map((b,i)=>b^ks[i])).split("|");}catch(e){return null;}}
 
 const CORREO="rmonsuay@canariaseducacion.es"; // correo de la profesora donde llegan las notas
 
@@ -375,24 +396,20 @@ function rubrica(parts){
   <table class="esc"><tr><th>Calificación</th><th>Nota</th><th>Aciertos</th></tr>${LV.map(l=>`<tr><td>${l[1]} (${l[0]})</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join("")}</table>
   <p class="rsrc">Nota final: media de las tres partes. Lo marcado en color es tu nivel en cada criterio.</p></div>`;}
 function notaTxt(){const C=calif(S.fin.n),c=(i,a,t)=>{const v=nota10(a,t);return `C${CRIT[i].c} ${v.toLocaleString("es-ES")} ${v>=5?"superado":"no superado"}`;};return `${S.fin.n.toLocaleString("es-ES")} (${C[1]}) · ${c(0,S.m.score,S.m.total)} · ${c(1,S.f.score,S.f.total)} · ${c(2,S.t.score,S.t.total)}`;}
-function enviar(){
+async function enviar(){
  const box=document.getElementById("sent");if(!box)return;
- const auto=ENVIO.nombre&&ENVIO.nota;
- if(S.sent==="ok"){box.innerHTML=`<div class="sent ok">✅ Tu nota ya se ha enviado a tu profesora.</div>`;return;}
- if(auto){box.innerHTML=`<div class="sent wait">Enviando tu nota a tu profesora…</div>`;
-  const fd=new FormData();fd.append(ENVIO.nombre,S.name);if(ENVIO.curso)fd.append(ENVIO.curso,ENVIO.etiqueta);fd.append(ENVIO.nota,notaTxt());
-  fetch(ENVIO.form+"/formResponse",{method:"POST",mode:"no-cors",body:fd}).then(()=>{S.sent="ok";save();box.innerHTML=`<div class="sent ok">✅ Tu nota se ha enviado a tu profesora.</div>`;})
-   .catch(()=>{box.innerHTML=`<div class="sent err">No se ha podido enviar (¿sin internet?).</div><button class="btn red" type="button" id="re">Volver a enviar</button>`;document.getElementById("re").onclick=enviar;});
-  return;}
- // Envío por correo: se abre el Gmail del alumno con el correo ya escrito
- const C=calif(S.fin.n),c=(i,a,t,p)=>{const v=nota10(a,t);return `Criterio ${CRIT[i].c} (${p}): ${v.toLocaleString("es-ES")} · ${v>=5?"superado":"no superado"}`;};
+ if(!S.code){box.innerHTML=`<div class="sent wait">Generando tu código…</div>`;
+  S.code=await crearCodigo(["ESQ1",S.name,S.m.score,S.f.score,S.t.score,Math.round(Date.parse(S.fin.at)/60000)]);save();}
+ const C=calif(S.fin.n);
  const asunto=`Nota cuestionario Navidades del mundo – ${S.name}`;
- const cuerpo=`Nombre: ${S.name}\nCuestionario: Esquema Navidades del mundo\n\nNOTA FINAL: ${S.fin.n.toLocaleString("es-ES")} · ${C[0]} (${C[1]})\n${c(0,S.m.score,S.m.total,"Relaciona")}\n${c(1,S.f.score,S.f.total,"Completa")}\n${c(2,S.t.score,S.t.total,"Tipo test")}\n\nHecho el ${new Date(S.fin.at).toLocaleString("es-ES")}`;
+ const cuerpo=`Nombre: ${S.name}\nNota: ${S.fin.n.toLocaleString("es-ES")} · ${C[0]} (${C[1]})\n\nCÓDIGO: ${S.code}\n\n(La profesora comprueba la nota con el código. Si se cambia algo, el código no vale.)`;
  const gmail=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CORREO)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
  const mailto=`mailto:${CORREO}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
- box.innerHTML=`<div class="sent wait">📩 <b>Último paso:</b> pulsa el botón. Se abrirá tu correo del centro con tu nota ya escrita. Solo tienes que pulsar <b>Enviar</b>.</div>
+ box.innerHTML=`<div class="codebox"><small>TU CÓDIGO DE NOTA</small><code id="cod">${esc(S.code)}</code><button class="btn line" type="button" id="cp">Copiar código</button></div>
+  <div class="sent wait">📩 <b>Último paso:</b> pulsa el botón y envía el correo. Tu profesora comprobará tu nota con este código: <b>si se cambia algo, el código no vale</b>.</div>
   <a class="btn red" id="snd" href="${gmail}" target="_blank" rel="noopener">Enviar mi nota a la profe ✉️</a>
-  <p class="ins" style="font-size:13px">¿No se abre? <a href="${mailto}">Prueba con otra aplicación de correo</a>.</p>`;
+  <p class="ins" style="font-size:13px">¿No se abre? <a href="${mailto}">Prueba con otra aplicación de correo</a>, o copia el código y pégalo donde te diga tu profesora.</p>`;
+ document.getElementById("cp").onclick=e=>{try{navigator.clipboard.writeText(S.code);e.target.textContent="¡Copiado! ✓";}catch(x){}};
  document.getElementById("snd").addEventListener("click",()=>{S.sent="mail";save();});
 }
 
