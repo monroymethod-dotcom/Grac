@@ -160,24 +160,6 @@ const ENVIO={
  etiqueta:"Esquema Navidades del mundo"  // se manda en «Curso» para saber de qué prueba es
 };
 
-/* ===== Código de nota firmado (no se puede cambiar sin que se note) ===== */
-const GK="pj1vOPZp8BCuIBUa4lnL-E5JBzlyMvlz";
-const _te=new TextEncoder(),_td=new TextDecoder();
-async function _hmac(data){const k=await crypto.subtle.importKey("raw",_te.encode(GK),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",k,data));}
-async function _ks(salt,n){let out=new Uint8Array(0),i=0;while(out.length<n){const h=new Uint8Array(await crypto.subtle.digest("SHA-256",_te.encode(GK+"|"+Array.from(salt).join(",")+"|"+(i++))));const t=new Uint8Array(out.length+h.length);t.set(out);t.set(h,out.length);out=t;}return out.slice(0,n);}
-const _b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const _unb64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
-async function crearCodigo(campos){ // campos: array de textos/números
- const p=_te.encode(campos.join("|")),salt=crypto.getRandomValues(new Uint8Array(4)),ks=await _ks(salt,p.length),enc=p.map((b,i)=>b^ks[i]);
- const body=new Uint8Array(1+4+enc.length);body[0]=1;body.set(salt,1);body.set(enc,5);
- const mac=(await _hmac(body)).slice(0,8);const all=new Uint8Array(body.length+8);all.set(body);all.set(mac,body.length);
- return "GRAC-"+_b64(all);}
-async function leerCodigo(code){try{
- const all=_unb64(code.replace(/^GRAC-/,"").trim());if(all.length<14||all[0]!==1)return null;
- const body=all.slice(0,all.length-8),mac=all.slice(all.length-8),m2=(await _hmac(body)).slice(0,8);
- if(!mac.every((b,i)=>b===m2[i]))return null;
- const salt=body.slice(1,5),enc=body.slice(5),ks=await _ks(salt,enc.length);return _td.decode(enc.map((b,i)=>b^ks[i])).split("|");}catch(e){return null;}}
-
 const CORREO="rmonsuay@canariaseducacion.es"; // correo de la profesora donde llegan las notas
 
 /* ================= DATOS (del esquema del dossier) ================= */
@@ -398,12 +380,10 @@ function rubrica(parts){
 function notaTxt(){const C=calif(S.fin.n),c=(i,a,t)=>{const v=nota10(a,t);return `C${CRIT[i].c} ${v.toLocaleString("es-ES")} ${v>=5?"superado":"no superado"}`;};return `${S.fin.n.toLocaleString("es-ES")} (${C[1]}) · ${c(0,S.m.score,S.m.total)} · ${c(1,S.f.score,S.f.total)} · ${c(2,S.t.score,S.t.total)}`;}
 async function enviar(){
  const box=document.getElementById("sent");if(!box)return;
- if(!S.code){box.innerHTML=`<div class="sent wait">Preparando tu nota…</div>`;
-  S.code=await crearCodigo(["ESQ1",S.name,S.m.score,S.f.score,S.t.score,Math.round(Date.parse(S.fin.at)/60000)]);save();}
  if(S.sent==="ok"){box.innerHTML=`<div class="sent ok">✅ Tu nota ya se ha enviado a tu profesora. ¡Buen trabajo!</div>`;return;}
  box.innerHTML=`<div class="sent wait">Enviando tu nota a tu profesora…</div>`;
  const C=calif(S.fin.n),c=(i,a,t)=>{const v=nota10(a,t);return `C${CRIT[i].c} ${v.toLocaleString("es-ES")} ${v>=5?"superado":"no superado"}`;};
- const txt=`${S.fin.n.toLocaleString("es-ES")} ${C[0]} (${C[1]}) · ${c(0,S.m.score,S.m.total)} · ${c(1,S.f.score,S.f.total)} · ${c(2,S.t.score,S.t.total)} · ${S.code}`;
+ const txt=`${S.fin.n.toLocaleString("es-ES")} ${C[0]} (${C[1]}) · ${c(0,S.m.score,S.m.total)} · ${c(1,S.f.score,S.f.total)} · ${c(2,S.t.score,S.t.total)}`;
  const fd=new URLSearchParams();fd.append(ENVIO.nombre,S.name);fd.append(ENVIO.nota,txt);
  try{await fetch(ENVIO.form+"/formResponse",{method:"POST",mode:"no-cors",body:fd});
   S.sent="ok";save();box.innerHTML=`<div class="sent ok">✅ Tu nota se ha enviado a tu profesora. ¡Buen trabajo!</div>`;}
