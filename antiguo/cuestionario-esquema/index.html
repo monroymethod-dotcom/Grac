@@ -152,7 +152,7 @@ footer.legal .lgl{border:0;background:none;color:var(--n1);font-weight:800;text-
    Formulario de Google de la profesora. Cuando estén los códigos «entry.»
    (enlace prerrellenado), la nota se envía sola al terminar. */
 const ENVIO={
- form:"https://docs.google.com/forms/d/e/1FAIpQLSetIywDenUjH7lxMNauGJ63tzXZH3QCG3tOQKAqnTJorEKenA",
+ form:"https://docs.google.com/forms/d/e/1FAIpQLSdVS-4oj_yIDik5OmwMDNkRxogi5xVBs-mZ6kzDrTvflWWnwQ",
  nombre:"", curso:"", nota:"",          // p. ej. "entry.123456789"
  etiqueta:"Esquema Navidades del mundo"  // se manda en «Curso» para saber de qué prueba es
 };
@@ -385,7 +385,7 @@ function enviar(){
    .catch(()=>{box.innerHTML=`<div class="sent err">No se ha podido enviar (¿sin internet?).</div><button class="btn red" type="button" id="re">Volver a enviar</button>`;document.getElementById("re").onclick=enviar;});
   return;}
  // Sin códigos del formulario: el alumno copia su resultado en el formulario
- box.innerHTML=`<div class="sent wait">Envía tu nota a tu profesora: pulsa el botón, se abrirá un formulario. Escribe tu nombre, en «Curso» tu grupo, y en «Nota» pega lo que se ha copiado:<br><b style="user-select:all">${esc(notaTxt())}</b></div>
+ box.innerHTML=`<div class="sent wait">Envía tu nota a tu profesora: pulsa el botón y se abrirá un formulario. Escribe tu nombre, rellena lo que te pida y, donde ponga «Nota», pega esto (ya está copiado):<br><b style="user-select:all">${esc(notaTxt())}</b></div>
   <button class="btn red" type="button" id="snd">Enviar mi nota a la profe ✉️</button>`;
  document.getElementById("snd").onclick=()=>{try{navigator.clipboard.writeText(notaTxt());}catch(e){}window.open(ENVIO.form+"/viewform","_blank");};
 }
