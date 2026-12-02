@@ -110,6 +110,12 @@ table.esc th,table.esc td{border-bottom:2px dashed #e1e4ec;padding:6px;text-alig
 .lock{background:#fff4c2;border:3px solid var(--line);border-radius:14px;padding:10px 12px;font-weight:800;margin:10px 0}
 .sent{font-weight:800;border-radius:12px;padding:10px 12px;margin:10px 0}
 .sent.ok{background:#e4f6ea;color:#11602d}.sent.wait{background:#eef2fb;color:#1b2742}.sent.err{background:#fde6e9;color:#8a1425}
+.cres{border:3px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;text-align:left}
+.cres b{font:800 18px var(--display)}.cres span{font-weight:800;font-size:14px}
+.cres.sup{background:#e4f6ea}.cres.sup b{color:#11602d}.cres.nosup{background:#fde6e9}.cres.nosup b{color:#8a1425}
+.fb.plain{background:none;padding:0}
+.opt.chosen{background:#fff4c2;border-color:var(--line);box-shadow:3px 3px 0 var(--line)}
+.mi.lockd{cursor:default}
 footer.legal{margin-top:20px;padding-top:12px;border-top:3px solid var(--line);font-size:12px;color:var(--soft);text-align:center}
 footer.legal .lgl{border:0;background:none;color:var(--n1);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
 .modal{position:fixed;inset:0;background:rgba(20,16,26,.55);display:none;place-items:center;padding:16px;z-index:9}
@@ -206,6 +212,9 @@ const CRIT=[
 ];
 const LV=[["IN","Insuficiente","0–4,9","< 50 %"],["SU","Suficiente","5–5,9","50–59 %"],["BI","Bien","6–6,9","60–69 %"],["NT","Notable","7–8,9","70–89 %"],["SB","Sobresaliente","9–10","90–100 %"]];
 const lvIdx=p=>p<.5?0:p<.6?1:p<.7?2:p<.9?3:4;
+const nota10=(a,t)=>Math.round(a/t*100)/10;
+function critBox(i,a,t){const n=nota10(a,t),ok=n>=5,C=calif(n);
+ return `<div class="cres ${ok?"sup":"nosup"}"><b>Criterio ${CRIT[i].c}: ${ok?"SUPERADO ✓":"NO SUPERADO"}</b><span>Nota de esta parte: ${n.toLocaleString("es-ES")} · ${C[0]} (${C[1]})</span></div>`;}
 
 /* ================= ESTADO (un solo intento por dispositivo) ================= */
 const KEY="grac_esquemaNavidad_v1";
@@ -258,12 +267,12 @@ function relaciona(){
  $v.innerHTML=`<section class="card"><div class="sec-h"><h2>1 · Relaciona</h2><span class="cnt">${M.total} FLECHAS</span></div>
   <p class="ins">Toca un lugar de la izquierda y después su pareja de la derecha: aparecerá una flecha. Para borrar una flecha, toca uno de sus extremos.</p>
   <div id="sets"></div><div class="fb" id="fb"></div>
-  <button class="btn" type="button" id="chk">Corregir esta parte</button><button class="btn blue hidden" type="button" id="nx">Siguiente ▶</button></section>`;
+  <button class="btn" type="button" id="chk">Entregar esta parte</button><button class="btn blue hidden" type="button" id="nx">Siguiente ▶</button></section>`;
  const box=document.getElementById("sets");
  function draw(){
   box.innerHTML=MATCH.map((st,si)=>{const L=M.links[si];const rev={};Object.entries(L).forEach(([l,r])=>rev[r]=+l);
    const it=(side,idx,txt)=>{const linked=side==="L"?L[idx]!==undefined:rev[idx]!==undefined;let cls=`mi ${side}`+(linked?" paired":"")+(sel&&sel.set===si&&sel.side===side&&sel.idx===idx?" sel":"");
-    let fix="";if(M.checked){const ok=side==="L"?L[idx]===idx:rev[idx]===idx;cls+=ok?" ok":" bad";if(side==="L"&&!ok)fix=`<span class="fix">✔ ${esc(st.pairs[idx][1])}</span>`;}
+    let fix="";if(M.checked)cls+=" lockd";
     return `<button type="button" class="${cls}" data-set="${si}" data-side="${side}" data-idx="${idx}">${esc(txt)}${fix}<span class="dot"></span></button>`;};
    return `<div class="mset"><h3>${esc(st.t)}</h3><div class="arrows" data-set="${si}"><div class="col">${st.pairs.map((p,i)=>it("L",i,p[0])).join("")}</div><div></div><div class="col">${M.right[si].map(i=>it("R",i,st.pairs[i][1])).join("")}</div><svg class="lines"></svg></div></div>`;}).join("");
   lines();
@@ -277,7 +286,7 @@ function relaciona(){
   const ord=Object.keys(L).map(Number).sort((x,y)=>x-y);
   let h=`<defs>${PCOL.map((c,i)=>`<marker id="ah${si}_${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>`;
   ord.forEach((l,n)=>{const r=L[l];const bl=a.querySelector(`.mi.L[data-idx="${l}"]`),br=a.querySelector(`.mi.R[data-idx="${r}"]`);if(!bl||!br)return;
-   const p=bl.getBoundingClientRect(),q=br.getBoundingClientRect();let c=PCOL[n%PCOL.length];if(M.checked)c=l===r?"#1E9E4A":"#D8263D";const ci=PCOL.indexOf(c);
+   const p=bl.getBoundingClientRect(),q=br.getBoundingClientRect();let c=PCOL[n%PCOL.length];const ci=PCOL.indexOf(c);
    const x1=p.right-R0.left+2,y1=p.top+p.height/2-R0.top,x2=q.left-R0.left-3,y2=q.top+q.height/2-R0.top;
    h+=`<path d="M${x1},${y1} C${x1+20},${y1} ${x2-20},${y2} ${x2},${y2}" stroke="${c}" stroke-width="3.5" fill="none" ${ci>=0?`marker-end="url(#ah${si}_${ci})"`:""}/>`;
    if(ci<0)h+=`<circle cx="${x2}" cy="${y2}" r="4" fill="${c}"/>`;
@@ -286,9 +295,9 @@ function relaciona(){
  window.onresize=()=>lines();
  draw();
  const fb=document.getElementById("fb"),chk=document.getElementById("chk"),nx=document.getElementById("nx");
- function showRes(){fb.className="fb show "+(M.score>=M.total*.5?"good":"badf");fb.textContent=`Has acertado ${M.score} de ${M.total} flechas. En verde, las correctas; en rojo, las que no.`;chk.classList.add("hidden");nx.classList.remove("hidden");}
+ function showRes(){fb.className="fb show plain";fb.innerHTML=critBox(0,M.score,M.total);chk.classList.add("hidden");nx.classList.remove("hidden");}
  chk.onclick=()=>{const done=M.links.reduce((a,L)=>a+Object.keys(L).length,0);
-  if(!chk.dataset.warned){fb.className="fb show badf";fb.textContent=(done<M.total?`Te ${M.total-done===1?"falta 1 flecha":"faltan "+(M.total-done)+" flechas"}. `:"")+"Cuando corrijas ya no podrás cambiar nada. Pulsa «Corregir» otra vez para confirmar.";chk.dataset.warned=1;return;}
+  if(!chk.dataset.warned){fb.className="fb show badf";fb.textContent=(done<M.total?`Te ${M.total-done===1?"falta 1 flecha":"faltan "+(M.total-done)+" flechas"}. `:"")+"Al entregar ya no podrás cambiar nada. Pulsa «Entregar» otra vez para confirmar.";chk.dataset.warned=1;return;}
   M.checked=true;M.score=M.links.reduce((a,L)=>a+Object.entries(L).filter(([l,r])=>+l===r).length,0);save();draw();showRes();tabs();};
  nx.onclick=()=>go(nextPending());
  if(M.checked)showRes();
@@ -298,17 +307,17 @@ function relaciona(){
 function completa(){
  const F=S.f;
  const rows=FILL.map((f,k)=>{let g=0;const html=esc(f[1]).replace(/\[([^\]]+)\]/g,(m0,ans)=>{const gi=g++,id=k+"_"+gi,v=F.ans[id]||"";let cls="",sol="";
-   if(F.checked){cls=v===ans?"ok":"bad";if(v!==ans)sol=` <span class="sol">(${esc(ans)})</span>`;}
+
    return `<select class="${cls}" data-id="${id}" data-ans="${esc(ans)}" ${F.checked?"disabled":""} aria-label="Palabra que falta"><option value="">…</option>${F.opts[k][gi].map(o=>`<option ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>${sol}`;});
   return `<div class="fl"><span class="rg" style="--c:${RC[f[0]][1]}">${RC[f[0]][0].toUpperCase()}</span>${html}</div>`;});
  $v.innerHTML=`<section class="card"><div class="sec-h"><h2>2 · Completa</h2><span class="cnt">${F.total} HUECOS</span></div>
   <p class="ins">Toca cada hueco y elige la palabra que falta.</p>${rows.join("")}<div class="fb" id="fb"></div>
-  <button class="btn" type="button" id="chk">Corregir esta parte</button><button class="btn blue hidden" type="button" id="nx">Siguiente ▶</button></section>`;
+  <button class="btn" type="button" id="chk">Entregar esta parte</button><button class="btn blue hidden" type="button" id="nx">Siguiente ▶</button></section>`;
  $v.querySelectorAll("select").forEach(s=>s.onchange=()=>{F.ans[s.dataset.id]=s.value;save();});
  const fb=document.getElementById("fb"),chk=document.getElementById("chk"),nx=document.getElementById("nx");
- function showRes(){fb.className="fb show "+(F.score>=F.total*.5?"good":"badf");fb.textContent=`Has acertado ${F.score} de ${F.total} huecos. Entre paréntesis tienes la palabra correcta.`;chk.classList.add("hidden");nx.classList.remove("hidden");}
+ function showRes(){fb.className="fb show plain";fb.innerHTML=critBox(1,F.score,F.total);chk.classList.add("hidden");nx.classList.remove("hidden");}
  chk.onclick=()=>{const sels=[...$v.querySelectorAll("select")],empty=sels.filter(s=>!s.value).length;
-  if(!chk.dataset.warned){fb.className="fb show badf";fb.textContent=(empty?`Te ${empty===1?"falta 1 hueco":"faltan "+empty+" huecos"}. `:"")+"Cuando corrijas ya no podrás cambiar nada. Pulsa «Corregir» otra vez para confirmar.";chk.dataset.warned=1;return;}
+  if(!chk.dataset.warned){fb.className="fb show badf";fb.textContent=(empty?`Te ${empty===1?"falta 1 hueco":"faltan "+empty+" huecos"}. `:"")+"Al entregar ya no podrás cambiar nada. Pulsa «Entregar» otra vez para confirmar.";chk.dataset.warned=1;return;}
   F.checked=true;F.score=sels.filter(s=>s.value===s.dataset.ans).length;save();completa();tabs();};
  nx.onclick=()=>go(nextPending());
  if(F.checked)showRes();
@@ -319,8 +328,7 @@ const LC=["var(--n1)","var(--n4)","var(--n2)","var(--n3)"];
 function test(){
  const T=S.t;
  if(T.done){$v.innerHTML=`<section class="card"><div class="sec-h"><h2>3 · Tipo test</h2><span class="cnt">TERMINADO</span></div>
-   <p class="ins">Has acertado ${T.score} de ${T.total} preguntas.</p>
-   ${T.qs.map((q,k)=>{const d=TEST[q.i],a=T.ans[k];return `<div class="fl"><b>${esc(d[1])}</b><br>${a===0?"✅":"❌ <s>"+esc(d[2+a])+"</s> → "}<span class="sol">${esc(d[2])}</span></div>`;}).join("")}
+   ${critBox(2,T.score,T.total)}
    <button class="btn green" type="button" id="nx">Siguiente ▶</button></section>`;
   document.getElementById("nx").onclick=()=>go(nextPending());return;}
  const q=T.qs[T.k],d=TEST[q.i];
@@ -329,13 +337,11 @@ function test(){
   <span style="display:inline-block;font:400 8px var(--arcade);color:#fff;background:${RC[d[0]][1]};border-radius:6px;padding:4px 6px">${RC[d[0]][0].toUpperCase()}</span>
   <div class="tq">${esc(d[1])}</div>
   <div class="opts">${q.o.map((oi,j)=>`<button type="button" class="opt" data-o="${oi}"><span class="L" style="--c:${LC[j]}">${"ABCD"[j]}</span>${esc(d[2+oi])}</button>`).join("")}</div>
-  <div class="fb" id="fb"></div><div class="score">ACIERTOS: ${T.score}</div>
   <button class="btn blue hidden" type="button" id="nx">${T.k+1<T.total?"Siguiente ▶":"Terminar ▶"}</button></section>`;
- const fb=document.getElementById("fb"),nx=document.getElementById("nx");
- $v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(T.ans[T.k]!==undefined)return;const o=+b.dataset.o;T.ans[T.k]=o;const ok=o===0;if(ok)T.score++;
-  $v.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.o===0)x.classList.add("ok");});if(!ok)b.classList.add("bad");
-  fb.className="fb show "+(ok?"good":"badf");fb.textContent=ok?"¡Correcto!":"La respuesta correcta es: "+d[2];
-  T.k++;if(T.k>=T.total)T.done=true;save();nx.classList.remove("hidden");document.querySelector(".score").textContent="ACIERTOS: "+T.score;});
+ const nx=document.getElementById("nx");
+ $v.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(T.ans[T.k]!==undefined)return;const o=+b.dataset.o;T.ans[T.k]=o;if(o===0)T.score++;
+  $v.querySelectorAll(".opt").forEach(x=>x.disabled=true);b.classList.add("chosen");
+  T.k++;if(T.k>=T.total)T.done=true;save();nx.classList.remove("hidden");});
  nx.onclick=()=>{if(T.done)go(nextPending());else{render();window.scrollTo({top:0,behavior:"smooth"});}};
 }
 
@@ -352,8 +358,9 @@ function nota(){
   <div class="who">${esc(S.name)}</div><div class="when">${when}</div>
   <div class="nota">${n.toLocaleString("es-ES")}<small> / 10</small></div><div class="calif" style="background:${C[2]}">${C[0]} (${C[1]})</div><div class="stars">${st}</div>
   <div id="sent"></div>
-  <table>${parts.map(p=>`<tr><td>${p[0]}</td><td>${p[1]} / ${p[2]} · ${(Math.round(p[1]/p[2]*100)/10).toLocaleString("es-ES")}</td></tr>`).join("")}</table>
-  <p class="ins" style="font-size:13px">Cada parte cuenta lo mismo en la nota.</p>
+  <table>${parts.map((p,i)=>{const n=nota10(p[1],p[2]);return `<tr><td>${p[0]} · Criterio ${CRIT[i].c}<br><small style="color:${n>=5?"#1E9E4A":"#D8263D"}">${n>=5?"Superado ✓":"No superado"}</small></td><td>${n.toLocaleString("es-ES")}</td></tr>`;}).join("")}
+  <tr><td>Nota final (media)</td><td>${n.toLocaleString("es-ES")}</td></tr></table>
+  <p class="ins" style="font-size:13px">La nota final es la media de las notas de los tres criterios.</p>
   ${rubrica(parts)}
   <button class="btn" type="button" id="pr">Guardar en PDF / imprimir</button></section>`;
  document.getElementById("pr").onclick=()=>window.print();
@@ -367,7 +374,7 @@ function rubrica(parts){
    <div class="lvls">${LV.map((l,k)=>`<div class="lv${got===k?" on":""}"><b>${l[0]}</b><small>${l[3]}</small><span>${c.niv[k]}</span></div>`).join("")}</div></div>`;}).join("")}
   <table class="esc"><tr><th>Calificación</th><th>Nota</th><th>Aciertos</th></tr>${LV.map(l=>`<tr><td>${l[1]} (${l[0]})</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join("")}</table>
   <p class="rsrc">Nota final: media de las tres partes. Lo marcado en color es tu nivel en cada criterio.</p></div>`;}
-function notaTxt(){const C=calif(S.fin.n);return `${S.fin.n.toLocaleString("es-ES")} (${C[1]}) · Relaciona ${S.m.score}/${S.m.total} · Completa ${S.f.score}/${S.f.total} · Test ${S.t.score}/${S.t.total}`;}
+function notaTxt(){const C=calif(S.fin.n),c=(i,a,t)=>{const v=nota10(a,t);return `C${CRIT[i].c} ${v.toLocaleString("es-ES")} ${v>=5?"superado":"no superado"}`;};return `${S.fin.n.toLocaleString("es-ES")} (${C[1]}) · ${c(0,S.m.score,S.m.total)} · ${c(1,S.f.score,S.f.total)} · ${c(2,S.t.score,S.t.total)}`;}
 function enviar(){
  const box=document.getElementById("sent");if(!box)return;
  const auto=ENVIO.nombre&&ENVIO.nota;
