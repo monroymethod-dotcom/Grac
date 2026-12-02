@@ -87,6 +87,19 @@ input.nm{width:100%;border:3px solid var(--line);border-radius:12px;padding:10px
 .res td:last-child{text-align:right}
 .who{font:800 20px var(--display)}
 .when{color:var(--soft);font-weight:700;font-size:14px}
+.calif{display:inline-block;color:#fff;font:800 20px var(--display);padding:4px 16px;border-radius:12px;border:3px solid var(--line);margin:4px 0}
+.rub{text-align:left;margin-top:16px;border-top:3px dashed #e1e4ec;padding-top:12px}
+.rub h3{font:800 22px var(--display);margin:0 0 4px;text-align:center}
+.rsrc{font-size:12px;color:var(--soft);font-weight:700;margin:4px 0 10px}
+.crit{border:3px solid var(--line);border-radius:14px;padding:10px;margin:10px 0;background:#fff}
+.ch{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ch b{font:800 18px var(--display)}.ch span{font-size:12px;font-weight:800;color:var(--soft)}
+.ct{font-size:13px;margin:4px 0 8px;color:var(--ink)}
+.lvls{display:grid;gap:5px}
+.lv{display:grid;grid-template-columns:38px 64px 1fr;gap:6px;align-items:center;border:2px solid #e1e4ec;border-radius:10px;padding:6px 8px;font-size:13px}
+.lv b{font:400 10px var(--arcade)}.lv small{font-weight:800;color:var(--soft)}
+.lv.on{border-color:var(--line);background:#fff4c2;box-shadow:3px 3px 0 var(--line)}
+table.esc{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.esc th,table.esc td{border-bottom:2px dashed #e1e4ec;padding:6px;text-align:left}
 footer.legal{margin-top:20px;padding-top:12px;border-top:3px solid var(--line);font-size:12px;color:var(--soft);text-align:center}
 footer.legal .lgl{border:0;background:none;color:var(--n1);font-weight:800;text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
 .modal{position:fixed;inset:0;background:rgba(20,16,26,.55);display:none;place-items:center;padding:16px;z-index:9}
@@ -95,7 +108,7 @@ footer.legal .lgl{border:0;background:none;color:var(--n1);font-weight:800;text-
 .modal h3{font:800 22px var(--display);margin:0 0 8px}
 .modal p{font-size:14px}
 .hidden{display:none!important}
-@media print{body{background:#fff}.tabs,.btn,footer .lgl,#intro .parts{display:none!important}.card{box-shadow:none}}
+@media print{.crit{break-inside:avoid}body{background:#fff}.tabs,.btn,footer .lgl,#intro .parts{display:none!important}.card{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -181,6 +194,18 @@ const TEST=[
  ["villancicos","¿Qué significa «armar la marimorena»?","Armar mucho jaleo","Cantar en voz baja","Ir a misa","Montar el belén"]
 ];
 const N_FILL=10,N_TEST=12;
+/* Calificación española: IN, SU, BI, NT, SB */
+function calif(n){return n<5?["Insuficiente","IN","#D8263D"]:n<6?["Suficiente","SU","#e07b00"]:n<7?["Bien","BI","#c99a00"]:n<9?["Notable","NT","#1F55D6"]:["Sobresaliente","SB","#1E9E4A"];}
+const CRIT=[
+ {c:"1.1",parte:"Relaciona",txt:"Identificar los principales rasgos estilísticos de obras musicales y dancísticas de diferentes épocas y culturas, evidenciando una actitud de apertura, interés y respeto en la escucha o el visionado de las mismas.",
+  niv:["Relaciona menos de la mitad de las músicas, instrumentos y villancicos con su lugar, origen o autor.","Relaciona alrededor de la mitad, con errores frecuentes.","Relaciona la mayoría de los elementos básicos, con algunos errores.","Relaciona casi todos los elementos con su cultura, origen o autor.","Relaciona todos o casi todos los elementos sin errores."]},
+ {c:"1.2",parte:"Completa",txt:"Explicar, con actitud abierta y respetuosa, las funciones desempeñadas por determinadas producciones musicales y dancísticas, relacionándolas con las principales características de su contexto histórico, social y cultural.",
+  niv:["Apenas reconoce quién canta, cuándo y para qué se hace la música de cada tradición.","Reconoce algunos datos del contexto, con bastantes errores.","Explica la mayoría de los datos del contexto con pequeños errores.","Explica con seguridad la función y el contexto de casi todas las tradiciones.","Explica con precisión la función y el contexto de todas las tradiciones."]},
+ {c:"1.3",parte:"Tipo test",txt:"Establecer conexiones entre manifestaciones musicales y dancísticas de diferentes épocas y culturas, valorando su influencia sobre la música y la danza actuales.",
+  niv:["No establece relaciones entre las tradiciones navideñas de distintos lugares.","Establece pocas relaciones y de forma insegura.","Establece relaciones básicas entre tradiciones (por ejemplo, Canarias y Venezuela).","Compara con acierto la mayoría de las tradiciones y sus influencias.","Compara todas las tradiciones y explica sus influencias con precisión."]}
+];
+const LV=[["IN","Insuficiente","0–4,9","< 50 %"],["SU","Suficiente","5–5,9","50–59 %"],["BI","Bien","6–6,9","60–69 %"],["NT","Notable","7–8,9","70–89 %"],["SB","Sobresaliente","9–10","90–100 %"]];
+const lvIdx=p=>p<.5?0:p<.6?1:p<.7?2:p<.9?3:4;
 
 /* ================= ESTADO ================= */
 const KEY="cuestNavMundo";
@@ -211,8 +236,8 @@ function render(){tabs();({intro,relaciona,completa,test,nota})[S.sec]();}
 /* ================= INICIO ================= */
 function intro(){
  $v.innerHTML=`<section class="card" id="intro">
-  <label class="nm" for="nm">Escribe tu nombre y tu grupo</label>
-  <input class="nm" id="nm" maxlength="60" placeholder="Ej.: Ana Pérez · 1.º ESO B" value="${esc(S.name)}">
+  <label class="nm" for="nm">Escribe tu nombre</label>
+  <input class="nm" id="nm" maxlength="60" placeholder="Ej.: Ana Pérez" value="${esc(S.name)}">
   <div class="parts">
    <div class="part"><i style="background:var(--n1)">1</i><div><b>Relaciona</b><br><span>Une lugares, músicas, instrumentos y villancicos.</span></div></div>
    <div class="part"><i style="background:var(--n4);color:var(--line)">2</i><div><b>Completa</b><br><span>Elige la palabra que falta en cada frase.</span></div></div>
@@ -324,19 +349,28 @@ function nota(){
  const pend=parts.filter(p=>p[1]===null).map(p=>p[0]);
  const got=parts.reduce((a,p)=>a+(p[1]||0),0),tot=parts.reduce((a,p)=>a+p[2],0);
  const n=Math.round(parts.reduce((a,p)=>a+(p[1]||0)/p[2],0)/parts.length*100)/10;const st=n>=9?"★★★":n>=7?"★★☆":n>=5?"★☆☆":"☆☆☆";
- const when=new Date().toLocaleString("es-ES",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+ const C=calif(n);const when=new Date().toLocaleString("es-ES",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
  $v.innerHTML=`<section class="card res">
   ${pend.length?`<div class="fb show badf">Aún te falta: ${pend.join(", ")}. La nota cuenta esas partes como 0.</div>`:""}
   <div class="who">${esc(S.name||"Sin nombre")}</div><div class="when">${when}</div>
-  <div class="nota">${n.toLocaleString("es-ES")}<small> / 10</small></div><div class="stars">${st}</div>
+  <div class="nota">${n.toLocaleString("es-ES")}<small> / 10</small></div><div class="calif" style="background:${C[2]}">${C[0]} (${C[1]})</div><div class="stars">${st}</div>
   <p class="ins">${n>=9?"¡Eres un experto en las Navidades del mundo!":n>=7?"¡Muy bien! Conoces muchas tradiciones.":n>=5?"¡Aprobado! Repasa el dossier para mejorar.":"Repasa el dossier y vuelve a intentarlo."}</p>
   <table>${parts.map(p=>`<tr><td>${p[0]}</td><td>${p[1]===null?"—":p[1]} / ${p[2]} · ${p[1]===null?"0":(Math.round(p[1]/p[2]*100)/10).toLocaleString("es-ES")}</td></tr>`).join("")}</table><p class="ins" style="font-size:13px">Cada parte cuenta lo mismo en la nota.</p>
+  ${rubrica(parts)}
   <p class="ins" style="font-size:13px">Haz una captura de esta pantalla o guárdala en PDF y entrégala en Classroom.</p>
   <button class="btn" type="button" id="pr">Guardar en PDF / imprimir</button><button class="btn line" type="button" id="re">Empezar de nuevo</button></section>`;
- if(!S.name){const w=$v.querySelector(".who");w.innerHTML=`<input class="nm" id="nm2" placeholder="Escribe aquí tu nombre y grupo">`;const i=document.getElementById("nm2");i.oninput=()=>{S.name=i.value;save();};}
+ if(!S.name){const w=$v.querySelector(".who");w.innerHTML=`<input class="nm" id="nm2" placeholder="Escribe aquí tu nombre">`;const i=document.getElementById("nm2");i.oninput=()=>{S.name=i.value;save();};}
  document.getElementById("pr").onclick=()=>window.print();
  document.getElementById("re").onclick=()=>{if(confirmReset()){S=fresh();save();go("intro");}};
 }
+function rubrica(parts){
+ return `<div class="rub"><h3>Criterios de evaluación y rúbrica</h3>
+  <p class="rsrc">Música (ESO) · Competencia específica 1: analizar obras de diferentes épocas y culturas. Criterios del Real Decreto 217/2022.</p>
+  ${CRIT.map((c,i)=>{const p=parts[i];const got=p[1]===null?null:lvIdx(p[1]/p[2]);
+   return `<div class="crit"><div class="ch"><b>Criterio ${c.c}</b><span>Se evalúa en: ${c.parte}</span></div><p class="ct">${c.txt}</p>
+   <div class="lvls">${LV.map((l,k)=>`<div class="lv${got===k?" on":""}"><b>${l[0]}</b><small>${l[3]}</small><span>${c.niv[k]}</span></div>`).join("")}</div></div>`;}).join("")}
+  <table class="esc"><tr><th>Calificación</th><th>Nota</th><th>Aciertos</th></tr>${LV.map(l=>`<tr><td>${l[1]} (${l[0]})</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join("")}</table>
+  <p class="rsrc">Nota final: media de las tres partes (cada parte vale lo mismo). Lo marcado en color es tu nivel en cada criterio.</p></div>`;}
 let resetArmed=false;
 function confirmReset(){const b=document.getElementById("re");if(resetArmed)return true;resetArmed=true;b.textContent="Pulsa otra vez para borrar todo";setTimeout(()=>{resetArmed=false;if(b.isConnected)b.textContent="Empezar de nuevo";},3000);return false;}
 
