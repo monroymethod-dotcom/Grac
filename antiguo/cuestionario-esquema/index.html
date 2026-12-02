@@ -157,6 +157,8 @@ const ENVIO={
  etiqueta:"Esquema Navidades del mundo"  // se manda en «Curso» para saber de qué prueba es
 };
 
+const CORREO="rmonsuay@canariaseducacion.es"; // correo de la profesora donde llegan las notas
+
 /* ================= DATOS (del esquema del dossier) ================= */
 const RC={canarias:["Canarias","var(--n1)"],japon:["Japón","var(--n3)"],ghana:["Ghana","var(--n2)"],america:["América","#c98a00"],todas:["Comparamos","#8e44ad"]};
 const MATCH=[
@@ -250,7 +252,7 @@ function intro(){
    <div class="part"><i style="background:var(--n4);color:var(--line)">2</i><div><b>Completa</b><br><span>Elige la palabra que falta en cada frase.</span></div></div>
    <div class="part"><i style="background:var(--n3)">3</i><div><b>Tipo test</b><br><span>${TEST.length} preguntas con cuatro respuestas.</span></div></div>
   </div>
-  <div class="lock">⚠️ Solo tienes <u>un intento</u>. Cuando corrijas una parte ya no podrás cambiarla. Al terminar, tu nota se enviará a tu profesora.</div>
+  <div class="lock">⚠️ Solo tienes <u>un intento</u>. Cuando corrijas una parte ya no podrás cambiarla. Al terminar, enviarás tu nota a tu profesora por correo.</div>
   <div class="fb" id="fb"></div>
   <button class="btn red" type="button" id="start">¡Empezar! ▶</button>
  </section>`;
@@ -382,10 +384,16 @@ function enviar(){
   fetch(ENVIO.form+"/formResponse",{method:"POST",mode:"no-cors",body:fd}).then(()=>{S.sent="ok";save();box.innerHTML=`<div class="sent ok">✅ Tu nota se ha enviado a tu profesora.</div>`;})
    .catch(()=>{box.innerHTML=`<div class="sent err">No se ha podido enviar (¿sin internet?).</div><button class="btn red" type="button" id="re">Volver a enviar</button>`;document.getElementById("re").onclick=enviar;});
   return;}
- // Sin códigos del formulario: el alumno copia su resultado en el formulario
- box.innerHTML=`<div class="sent wait">Envía tu nota a tu profesora: pulsa el botón y se abrirá un formulario. Escribe tu nombre, rellena lo que te pida y, donde ponga «Nota», pega esto (ya está copiado):<br><b style="user-select:all">${esc(notaTxt())}</b></div>
-  <button class="btn red" type="button" id="snd">Enviar mi nota a la profe ✉️</button>`;
- document.getElementById("snd").onclick=()=>{try{navigator.clipboard.writeText(notaTxt());}catch(e){}window.open(ENVIO.form+"/viewform","_blank");};
+ // Envío por correo: se abre el Gmail del alumno con el correo ya escrito
+ const C=calif(S.fin.n),c=(i,a,t,p)=>{const v=nota10(a,t);return `Criterio ${CRIT[i].c} (${p}): ${v.toLocaleString("es-ES")} · ${v>=5?"superado":"no superado"}`;};
+ const asunto=`Nota cuestionario Navidades del mundo – ${S.name}`;
+ const cuerpo=`Nombre: ${S.name}\nCuestionario: Esquema Navidades del mundo\n\nNOTA FINAL: ${S.fin.n.toLocaleString("es-ES")} · ${C[0]} (${C[1]})\n${c(0,S.m.score,S.m.total,"Relaciona")}\n${c(1,S.f.score,S.f.total,"Completa")}\n${c(2,S.t.score,S.t.total,"Tipo test")}\n\nHecho el ${new Date(S.fin.at).toLocaleString("es-ES")}`;
+ const gmail=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CORREO)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+ const mailto=`mailto:${CORREO}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+ box.innerHTML=`<div class="sent wait">📩 <b>Último paso:</b> pulsa el botón. Se abrirá tu correo del centro con tu nota ya escrita. Solo tienes que pulsar <b>Enviar</b>.</div>
+  <a class="btn red" id="snd" href="${gmail}" target="_blank" rel="noopener">Enviar mi nota a la profe ✉️</a>
+  <p class="ins" style="font-size:13px">¿No se abre? <a href="${mailto}">Prueba con otra aplicación de correo</a>.</p>`;
+ document.getElementById("snd").addEventListener("click",()=>{S.sent="mail";save();});
 }
 
 /* aviso legal */
