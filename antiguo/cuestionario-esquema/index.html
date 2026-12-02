@@ -361,9 +361,7 @@ function nota(){
   <table>${parts.map((p,i)=>{const n=nota10(p[1],p[2]);return `<tr><td>${p[0]} · Criterio ${CRIT[i].c}<br><small style="color:${n>=5?"#1E9E4A":"#D8263D"}">${n>=5?"Superado ✓":"No superado"}</small></td><td>${n.toLocaleString("es-ES")}</td></tr>`;}).join("")}
   <tr><td>Nota final (media)</td><td>${n.toLocaleString("es-ES")}</td></tr></table>
   <p class="ins" style="font-size:13px">La nota final es la media de las notas de los tres criterios.</p>
-  ${rubrica(parts)}
-  <button class="btn" type="button" id="pr">Guardar en PDF / imprimir</button></section>`;
- document.getElementById("pr").onclick=()=>window.print();
+  ${rubrica(parts)}</section>`;
  enviar();
 }
 function rubrica(parts){
