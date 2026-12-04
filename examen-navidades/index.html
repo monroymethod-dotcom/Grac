@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examen · Navidades del mundo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Navidades">
+<meta name="theme-color" content="#1f6f43">
+<style>
+  :root{
+    --rojo:#b3261e; --verde:#1f6f43; --oro:#c98a12; --tinta:#1d1b20; --gris:#5f5b66;
+    --fondo:#faf6ef; --tarjeta:#ffffff; --borde:#e4dccd; --ok:#1f7a3f; --mal:#c0392b; --sel:#2f5fb3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--tinta);line-height:1.5}
+  header{background:var(--verde);color:#fff;padding:22px 20px;text-align:center;border-bottom:6px solid var(--rojo)}
+  header h1{margin:0;font-size:1.8rem;letter-spacing:.5px}
+  header p{margin:4px 0 0;opacity:.9}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 90px}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:20px 22px;margin:18px 0;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+  h2{margin:0 0 4px;color:var(--rojo);font-size:1.3rem}
+  h3{margin:18px 0 6px;font-size:1.05rem;color:var(--verde)}
+  .instr{color:var(--gris);margin:0 0 14px}
+  label.campo{display:block;margin:12px 0 4px;font-weight:600}
+  input[type=text],input[type=email],select{font:inherit;padding:9px 11px;border:1.5px solid #cfc6b5;border-radius:8px;background:#fff;width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--sel);box-shadow:0 0 0 3px rgba(47,95,179,.15)}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--rojo);color:#fff;border:none;border-radius:10px;padding:12px 22px;font-weight:700;font-size:1rem}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.sec{background:#fff;color:var(--verde);border:2px solid var(--verde)}
+  .oculto{display:none!important}
+  /* Criterios */
+  table.crit{width:100%;border-collapse:collapse;font-size:.93rem;margin-top:6px}
+  table.crit th,table.crit td{border:1px solid var(--borde);padding:8px 10px;text-align:left;vertical-align:top}
+  table.crit th{background:#f3ede1}
+  table.crit td.pts{white-space:nowrap;font-weight:700;text-align:center}
+  table.crit tfoot td{font-weight:700;background:#f3ede1}
+  .criterio{background:#f3f8f4;border-left:4px solid var(--verde);border-radius:6px;padding:9px 12px;margin:0 0 16px;font-size:.92rem}
+  .criterio b{color:var(--verde)}
+  .valor{display:inline-block;background:var(--oro);color:#fff;font-weight:700;font-size:.82rem;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+  .normas{font-size:.9rem;color:var(--gris);margin:10px 0 0;padding-left:18px}
+  /* Test */
+  .preg{padding:12px 0;border-top:1px dashed var(--borde)}
+  .preg:first-of-type{border-top:none}
+  .preg .enun{font-weight:600;margin-bottom:6px}
+  .opc{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:8px;cursor:pointer;border:1.5px solid transparent}
+  .opc:hover{background:#f6f1e7}
+  .opc input{margin-top:5px}
+  .opc.correcta{border-color:var(--ok);background:#e9f6ee}
+  .opc.incorrecta{border-color:var(--mal);background:#fbeceb}
+  /* Relacionar */
+  .rel{display:grid;grid-template-columns:1fr 220px;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--borde)}
+  .rel:first-of-type{border-top:none}
+  @media (max-width:560px){.rel{grid-template-columns:1fr}}
+  /* Completar */
+  .banco{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding:10px;background:#f6f1e7;border-radius:10px}
+  .palabra{background:#fff;border:1.5px solid var(--verde);border-radius:999px;padding:5px 14px;font-weight:600;color:var(--verde);font-size:.95rem}
+  .palabra:hover{background:#e9f6ee}
+  .palabra:disabled{opacity:.3;cursor:default;text-decoration:line-through}
+  .frase{padding:9px 0;border-top:1px dashed var(--borde)}
+  .frase:first-of-type{border-top:none}
+  .hueco{display:inline-block;min-width:130px;min-height:32px;padding:3px 12px;margin:2px 4px;border:none;border-bottom:2.5px dashed #a99f8c;background:#f6f1e7;border-radius:6px 6px 0 0;font-weight:700;color:var(--verde);vertical-align:middle}
+  .hueco.lleno{border-bottom-style:solid;border-bottom-color:var(--verde);background:#e9f6ee}
+  .hueco.activo{outline:3px solid rgba(47,95,179,.35);border-bottom-color:var(--sel)}
+  .hueco:disabled{cursor:default}
+  /* Flechas */
+  .flechas{position:relative;display:grid;grid-template-columns:1fr 90px 1fr}
+  @media (max-width:560px){.flechas{grid-template-columns:1fr 40px 1fr}}
+  .flechas svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .col{display:flex;flex-direction:column;gap:10px}
+  .col.izq{grid-column:1}.col.der{grid-column:3}
+  .item{position:relative;background:#fff;border:2px solid #cfc6b5;border-radius:10px;padding:10px 12px;text-align:left;min-height:52px;display:flex;align-items:center;font-size:.95rem;color:var(--tinta)}
+  .item:hover{border-color:var(--sel)}
+  .item.activo{border-color:var(--sel);background:#eaf0fb;box-shadow:0 0 0 3px rgba(47,95,179,.18)}
+  .item.unido{border-color:#8a8170}
+  .col.izq .item{font-weight:700}
+  .item .punto{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--oro);border:2px solid #fff;box-shadow:0 0 0 1.5px var(--oro);transform:translateY(-50%)}
+  .col.izq .punto{right:-9px}.col.der .punto{left:-9px}
+  .nota-flechas{font-size:.88rem;color:var(--gris);margin-top:10px}
+  /* Marcas de corrección */
+  .sol{color:var(--mal);font-size:.9rem;margin-left:4px}
+  input.bien,select.bien{border-color:var(--ok);background:#e9f6ee}
+  input.malo,select.malo{border-color:var(--mal);background:#fbeceb}
+  /* Barra inferior */
+  .barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borde);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}
+  .progreso{flex:1;max-width:420px;height:10px;background:#eee6d8;border-radius:999px;overflow:hidden}
+  .progreso div{height:100%;background:var(--verde);width:0;transition:width .3s}
+  .txtprog{font-size:.9rem;color:var(--gris);white-space:nowrap}
+  /* Resultado */
+  .resultado{text-align:center}
+  .nota{font-size:4rem;font-weight:800;margin:6px 0;color:var(--verde)}
+  .nota.baja{color:var(--rojo)}
+  .calif{font-size:1.5rem;font-weight:800;color:var(--verde);margin-top:-6px}
+  .calif.baja{color:var(--rojo)}
+  table.desglose{margin:12px auto;border-collapse:collapse;min-width:300px}
+  table.desglose td,table.desglose th{padding:6px 14px;border-bottom:1px solid var(--borde);text-align:left}
+  table.desglose td:not(:first-child),table.desglose th:not(:first-child){text-align:right}
+  table.desglose td:last-child{font-weight:700}
+  .estado{margin:16px auto 6px;padding:12px 14px;border-radius:10px;max-width:560px;font-weight:600}
+  .estado.ok{background:#e9f6ee;color:var(--ok)}
+  .estado.pend{background:#fff5df;color:#8a5a00}
+  .estado.err{background:#fbeceb;color:var(--mal)}
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal .caja{background:#fff;border-radius:14px;padding:22px;max-width:420px;width:100%;text-align:center}
+  .modal .acciones{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .respaldo{margin:18px auto 0;max-width:560px;padding:12px 14px;border:1px dashed var(--borde);border-radius:10px;font-size:.92rem;color:var(--gris)}
+  .respaldo a.btn{display:inline-block;text-decoration:none;font-size:.95rem;padding:10px 18px}
+  .app{display:none;margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#eef4fb;border:1px solid #c9d8ef;font-size:.93rem}
+  .app.visible{display:block}
+  .app b{color:var(--sel)}
+  .app .btn{padding:8px 16px;font-size:.92rem;margin-top:8px;background:var(--sel)}
+  .app .listo{color:var(--ok);font-weight:700}
+  .aviso{color:var(--mal);font-weight:600;min-height:1.2em;margin-top:8px}
+  footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄 Navidades del mundo</h1>
+  <p>Música · 3.º ESO · Examen interactivo</p>
+</header>
+
+<main>
+  <!-- Pantalla de inicio -->
+  <section id="inicio" class="tarjeta">
+    <div class="app" id="cajaApp">
+      <div id="appEstado"></div>
+      <div id="appInstalar"></div>
+    </div>
+    <h2>Antes de empezar</h2>
+    <p class="instr">Escribe tus datos. Cuando termines, pulsa <b>Entregar examen</b> y tu nota se enviará a tu profesor/a.</p>
+    <label class="campo" for="nombre">Nombre y apellidos</label>
+    <input type="text" id="nombre" autocomplete="name">
+    <label class="campo" for="curso">Curso y grupo</label>
+    <input type="text" id="curso" placeholder="Por ejemplo: 3.º ESO B">
+    <div id="bloqueEmail">
+      <label class="campo" for="email">Correo electrónico</label>
+      <input type="email" id="email" autocomplete="email" placeholder="tucorreo@ejemplo.com">
+    </div>
+
+    <h3>Criterios de evaluación y calificación</h3>
+    <div id="tablaCriterios"></div>
+    <ul class="normas" id="normas"></ul>
+
+    <div class="aviso" id="avisoInicio"></div>
+    <p style="margin-top:16px"><button class="btn" id="btnEmpezar">Empezar examen</button></p>
+  </section>
+
+  <!-- Examen -->
+  <div id="examen" class="oculto"></div>
+
+  <!-- Resultado -->
+  <section id="resultado" class="tarjeta resultado oculto"></section>
+</main>
+
+<div class="barra oculto" id="barra">
+  <span class="txtprog" id="txtprog">0 de 0 respondidas</span>
+  <div class="progreso"><div id="barraProg"></div></div>
+  <button class="btn" id="btnEntregar">Entregar examen</button>
+</div>
+
+<div class="modal oculto" id="modal">
+  <div class="caja">
+    <h2 style="color:var(--tinta)">¿Entregar el examen?</h2>
+    <p id="modalTxt"></p>
+    <div class="acciones">
+      <button class="btn sec" id="btnCancelar">Seguir revisando</button>
+      <button class="btn" id="btnConfirmar">Sí, entregar</button>
+    </div>
+  </div>
+</div>
+
+<footer>Contenidos basados en el esquema «Navidades del mundo» · © 2026 Rita Monroy Suárez · Monroy Method®</footer>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN (el profesorado solo necesita tocar esta parte)
+   ===================================================================== */
+
+// Envío automático a Google Forms. Deja ID_FORMULARIO vacío para no enviar.
+const FORMS = {
+  ID_FORMULARIO: "1FAIpQLScTkqvehMG3Mbp-vVMt7KVwrd-DnOP2m9rNlNECjzx0tpurDQ",
+  CAMPO_NOMBRE: "entry.1449005772",       // Pregunta «Nombre» (se envía «Nombre · Curso»)
+  CAMPO_NOTA: "entry.351528832",          // Pregunta «CALIFICACIÓN»
+  PEDIR_EMAIL: false                      // déjalo en false y desactiva en Forms «Recopilar correos» (ver instrucciones)
+};
+
+// ¿Mostrar al alumno qué ha acertado y fallado al entregar?
+const MOSTRAR_CORRECCION = false;
+
+// ¿Impedir que el mismo navegador repita el examen tras entregarlo?
+const BLOQUEAR_REPETIR = true;
+
+// Criterios de evaluación de Música, 3.º ESO (currículo LOMLOE de Canarias, Decreto 30/2023).
+// Se evalúan en esta prueba los criterios de comprensión y análisis. Los criterios 2.1, 2.2, 3.2 y 4.1
+// (improvisación, interpretación y proyectos) se evalúan con tareas prácticas, como tocar al carillón.
+const CRITERIOS = {
+  "1.1": {
+    competencia: "Competencia específica 1",
+    texto: "Explicar los principales rasgos estilísticos de obras musicales o dancísticas de diferentes géneros, épocas y culturas, con especial atención a las de Canarias y a las producciones de las mujeres artistas y compositoras, vinculándolas con su contexto histórico, social y cultural, a través de la audición y visionado activo de propuestas diversas, con una actitud de interés y respeto, para potenciar el disfrute por la música.",
+    descriptores: "CCL1, CCL2, CCL3, CP3, CCEC1, CCEC2"
+  },
+  "1.2": {
+    competencia: "Competencia específica 1",
+    texto: "Explicar la relación entre la música y la danza con otras formas de expresión artística, en propuestas de diferentes estilos, géneros, épocas y culturas, con especial atención a las de Canarias y a las producciones de las mujeres artistas y compositoras, estableciendo la relación entre sus elementos y lenguajes a través de la audición y el visionado activo, con actitud abierta y respetuosa, para valorar el patrimonio cultural como fuente de enriquecimiento y crecimiento personal.",
+    descriptores: "CCL1, CCL2, CCL3, CP3, CC1, CC2, CCEC1"
+  },
+  "3.1": {
+    competencia: "Competencia específica 3",
+    texto: "Identificar los elementos del lenguaje musical, a través de la lectura y escritura musical, así como de la interpretación de partituras sencillas y del análisis guiado de la estructura de piezas musicales diversas, con el fin de comprender el lenguaje de la música y ampliar las posibilidades de expresión musical.",
+    descriptores: ""
+  }
+};
+
+// Calificación numérica y cualitativa (escala española).
+const ESCALA = [
+  { min: 9, txt: "Sobresaliente", abr: "SB" },
+  { min: 7, txt: "Notable", abr: "NT" },
+  { min: 6, txt: "Bien", abr: "BI" },
+  { min: 5, txt: "Suficiente", abr: "SU" },
+  { min: 0, txt: "Insuficiente", abr: "IN" }
+];
+// Nivel de logro de cada criterio (niveles de las rúbricas LOMLOE de Canarias), según el % de aciertos.
+const NIVELES = [
+  { min: 90, txt: "Sobresaliente" },
+  { min: 70, txt: "Notable" },
+  { min: 50, txt: "Suficiente / Bien" },
+  { min: 0, txt: "Insuficiente" }
+];
+
+// Qué se envía en la pregunta «CALIFICACIÓN» del formulario: "numero" (7,25) o "completa" (7,25 · Notable (NT))
+const FORMATO_NOTA_FORMS = "completa";
+
+// Normas generales que se muestran debajo de los criterios.
+const NORMAS = [
+  "La nota final es la suma de las cuatro partes, sobre 10 puntos, y se expresa también con la calificación cualitativa: Insuficiente (IN) menos de 5; Suficiente (SU) de 5 a 5,99; Bien (BI) de 6 a 6,99; Notable (NT) de 7 a 8,99; Sobresaliente (SB) de 9 a 10.",
+  "Además, para cada criterio de evaluación se indica el nivel de logro según el porcentaje de aciertos: Insuficiente (menos del 50 %), Suficiente / Bien (50-69 %), Notable (70-89 %) y Sobresaliente (90 % o más).",
+  "Cada respuesta correcta suma su valor. Las respuestas en blanco o incorrectas valen 0: los errores no restan.",
+  "En «Completa las frases» no se escribe: se pulsa el hueco y después la palabra del banco. Cada palabra se usa una sola vez y sobran algunas.",
+  "En «Une con flechas» solo cuenta cada unión correcta; puedes cambiar las uniones antes de entregar."
+];
+
+const EXAMEN = {
+  id: "navidades-del-mundo-2026",
+  titulo: "Navidades del mundo",
+  secciones: [
+    {
+      tipo: "test", clave: "test", puntos: 3, crit: "1.1",
+      titulo: "1. Preguntas tipo test",
+      evalua: "Rasgos y contexto histórico, social y cultural de las tradiciones navideñas de Canarias, Japón, Ghana y América; relación de la música con la literatura; elementos del lenguaje musical.",
+      instrucciones: "Elige la respuesta correcta en cada pregunta.",
+      preguntas: [
+        { enunciado: "¿En qué isla son más típicos los Ranchos de Pascua?", opciones: ["Lanzarote", "Tenerife", "La Palma", "El Hierro"], correcta: "Lanzarote" },
+        { enunciado: "¿Cuántos años de historia tienen los Ranchos de Pascua?", opciones: ["Más de 400 años", "Unos 50 años", "Unos 100 años", "Más de 1000 años"], correcta: "Más de 400 años" },
+        { enunciado: "¿Qué tono tienen los cantos de los Ranchos de Pascua?", opciones: ["Serio y lastimero", "Alegre y bailable", "Rápido y festivo", "Grandioso y sinfónico"], correcta: "Serio y lastimero" },
+        { enunciado: "¿Qué porcentaje de la población de Japón es cristiana?", opciones: ["Un 1 %", "Un 10 %", "Un 25 %", "Un 50 %"], correcta: "Un 1 %" },
+        { enunciado: "¿Qué significa la palabra japonesa «Daiku»?", opciones: ["Número nueve", "Feliz Navidad", "Año Nuevo", "Gran coro"], correcta: "Número nueve" },
+        { enunciado: "¿Cómo son las orquestas y coros que interpretan la Novena en Japón?", opciones: ["Unos 80 músicos y coros de 100 voces o más", "Unos 10 músicos y un coro pequeño", "Solo un piano y un solista", "Grupos de tambores por la calle"], correcta: "Unos 80 músicos y coros de 100 voces o más" },
+        { enunciado: "El texto del Himno de la alegría es un poema de Schiller escrito en…", opciones: ["alemán", "japonés", "inglés", "latín"], correcta: "alemán", crit: "1.2" },
+        { enunciado: "En Ghana, la Navidad coincide con…", opciones: ["la cosecha del cacao", "la llegada de la nieve", "la recogida del café", "la estación de lluvias"], correcta: "la cosecha del cacao" },
+        { enunciado: "¿Cuánto dura la Navidad en Ghana?", opciones: ["Del 20 de diciembre a la primera semana de enero", "Solo el 25 de diciembre", "Todo el mes de noviembre", "Del 1 al 6 de enero"], correcta: "Del 20 de diciembre a la primera semana de enero" },
+        { enunciado: "¿Qué láminas del carillón se usan en las cuatro piezas?", opciones: ["Solo láminas naturales, de Do a Fa'", "Solo láminas con sostenidos", "Solo láminas con bemoles", "Todas las láminas, naturales y alteradas"], correcta: "Solo láminas naturales, de Do a Fa'", crit: "3.1" },
+        { enunciado: "¿Qué significa «Afishapa» en lengua akan?", opciones: ["Feliz Navidad", "Buenas noches", "Vamos a cantar", "Año Nuevo"], correcta: "Feliz Navidad" },
+        { enunciado: "¿En qué año se creó Jingle Bells en EE. UU.?", opciones: ["1857", "1757", "1907", "1957"], correcta: "1857" },
+        { enunciado: "¿De qué trata la letra de Jingle Bells?", opciones: ["De un paseo en trineo", "Del nacimiento de Jesús", "De la cosecha", "De la llegada del Año Nuevo"], correcta: "De un paseo en trineo", crit: "1.2" },
+        { enunciado: "¿Cómo se llama la parranda en Trinidad y Tobago?", opciones: ["Parang", "Aguinaldo", "Highlife", "Daiku"], correcta: "Parang" },
+        { enunciado: "Las cuatro piezas para tocar al carillón están en la tonalidad de…", opciones: ["Do mayor", "Sol mayor", "Re menor", "Fa mayor"], correcta: "Do mayor", crit: "3.1" }
+      ]
+    },
+    {
+      tipo: "relacionar", clave: "relacionar", puntos: 2, crit: "1.1",
+      titulo: "2. Relaciona",
+      evalua: "Asociación de piezas, instrumentos, estilos y rasgos del contexto (clima, lugar donde se canta) con su cultura de origen.",
+      instrucciones: "Elige el lugar al que pertenece cada elemento. Puedes usar un lugar más de una vez.",
+      opciones: ["Canarias", "Japón", "Ghana", "Venezuela", "EE. UU."],
+      items: [
+        { texto: "Campana sobre campana (al carillón)", correcta: "Canarias" },
+        { texto: "Himno de la alegría (al carillón)", correcta: "Japón" },
+        { texto: "¡Afishapa! (al carillón)", correcta: "Ghana" },
+        { texto: "Jingle Bells (al carillón)", correcta: "EE. UU." },
+        { texto: "El timple", correcta: "Canarias" },
+        { texto: "El cuatro", correcta: "Venezuela" },
+        { texto: "El estilo highlife", correcta: "Ghana" },
+        { texto: "Los aguinaldos", correcta: "Venezuela" },
+        { texto: "Invierno frío y grandes coros en auditorios", correcta: "Japón" },
+        { texto: "Calor, estación seca y coros por la calle", correcta: "Ghana" }
+      ]
+    },
+    {
+      tipo: "completar", clave: "completar", puntos: 3, crit: "1.1",
+      titulo: "3. Completa las frases",
+      evalua: "Uso preciso del vocabulario específico y de los datos clave del tema; relación de la música con la literatura y la celebración; elementos del lenguaje musical.",
+      instrucciones: "Pulsa un hueco y después la palabra que va en él. Para quitar una palabra, vuelve a pulsar el hueco. Sobran algunas palabras.",
+      banco: ["solista", "memoria", "andaluz", "Año Nuevo", "Beethoven", "66", "cuatro", "Venezuela", "Schiller", "lastimero", "vigilia", "naturales", "Mozart", "catalán", "alegre", "Cuba", "metálicas", "12"],
+      frases: [
+        { texto: "En los Ranchos de Pascua, un ___ canta y el coro responde.", respuestas: ["solista"] },
+        { texto: "Los cantos de los ranchos tienen un tono serio y ___.", respuestas: ["lastimero"] },
+        { texto: "Los Ranchos de Pascua se aprenden de ___.", respuestas: ["memoria"] },
+        { texto: "El villancico Campana sobre campana es de origen ___.", respuestas: ["andaluz"] },
+        { texto: "En Japón, la gran fiesta de estas fechas es el ___.", respuestas: ["año nuevo"] },
+        { texto: "La música de diciembre en Japón es la Novena de ___.", respuestas: ["beethoven"] },
+        { texto: "El Himno de la alegría es un poema de ___.", respuestas: ["schiller"], crit: "1.2" },
+        { texto: "En Ghana, la Navidad se celebra con desfiles, fuegos artificiales y misas de ___.", respuestas: ["vigilia"], crit: "1.2" },
+        { texto: "En Ghana se cantan villancicos de casa en casa en más de ___ lenguas.", respuestas: ["66", "sesenta y seis"] },
+        { texto: "En Venezuela, las parrandas se acompañan con el ___, maracas y tambores.", respuestas: ["cuatro"] },
+        { texto: "Muchos canarios emigraron a ___ y la música se mezcló.", respuestas: ["venezuela"] },
+        { texto: "Las piezas del carillón usan solo láminas ___, de Do a Fa'.", respuestas: ["naturales"], crit: "3.1" }
+      ]
+    },
+    {
+      tipo: "flechas", clave: "flechas", puntos: 2, crit: "1.1",
+      titulo: "4. Une con flechas",
+      evalua: "Definición de los conceptos clave del tema, distinguiendo términos parecidos (rancho, parranda, aguinaldo, parang…), y de elementos del lenguaje musical.",
+      instrucciones: "Pulsa una palabra de la izquierda y después su definición de la derecha. Para cambiar una unión, vuelve a pulsar la palabra.",
+      pares: [
+        { izq: "Rancho de Pascua", der: "Tradición canaria de más de 400 años, sobre todo en Lanzarote" },
+        { izq: "Navidad Isleña", der: "Encuentro de ranchos, parrandas y corales cada diciembre en Canarias" },
+        { izq: "Daiku", der: "Nombre que recibe en Japón la Novena de Beethoven" },
+        { izq: "Highlife", der: "Estilo de Ghana que mezcla ritmos africanos, jazz y metales" },
+        { izq: "Afishapa", der: "«Feliz Navidad» en lengua akan" },
+        { izq: "Aguinaldo", der: "Canto venezolano que nace de los villancicos europeos" },
+        { izq: "Parranda", der: "Grupo que canta de casa en casa con el cuatro, maracas y tambores" },
+        { izq: "Parang", der: "Nombre de la parranda en Trinidad y Tobago" },
+        { izq: "Llamada y respuesta", der: "Un solista canta y el grupo le contesta", crit: "3.1" },
+        { izq: "Carillón", der: "Instrumento de láminas con el que se tocan las cuatro piezas en Do mayor", crit: "3.1" }
+      ]
+    }
+  ]
+};
+
+/* =====================================================================
+   A PARTIR DE AQUÍ, EL FUNCIONAMIENTO DEL EXAMEN
+   ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...hijos) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const h of hijos) n.append(h);
+  return n;
+};
+const barajar = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const normalizar = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString("es-ES", { maximumFractionDigits: 2 });
+const itemsDe = sec => sec.preguntas || sec.items || sec.frases || sec.pares;
+const numItems = sec => itemsDe(sec).length;
+const critsDe = sec => [...new Set(itemsDe(sec).map(it => it.crit || sec.crit))].sort();
+const calificacion = n => ESCALA.find(e => n >= e.min);
+const nivelLogro = pct => NIVELES.find(e => pct >= e.min).txt;
+const textoNota = n => { const c = calificacion(n); return `${fmt(n)} · ${c.txt} (${c.abr})`; };
+
+const almacen = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const CLAVE_PEND = "examen-pendientes-" + EXAMEN.id;
+const CLAVE_ENTREGADO = "examen-entregado-" + EXAMEN.id;
+
+let alumno = { nombre: "", curso: "", email: "" };
+let entregado = false;
+const flechasEstado = {};
+
+/* ---------- Criterios en la portada ---------- */
+function construirCriterios() {
+  // Tabla 1: criterios oficiales evaluados
+  const tc = el("table", { class: "crit" });
+  tc.append(el("thead", {}, el("tr", {}, el("th", {}, "Criterio"), el("th", {}, "Texto del criterio (Música, 3.º ESO · Canarias)"), el("th", {}, "Partes"))));
+  const tbc = el("tbody");
+  Object.entries(CRITERIOS).forEach(([cod, c]) => {
+    const partes = EXAMEN.secciones.filter(sec => critsDe(sec).includes(cod)).map(sec => sec.titulo.split(".")[0]).join(", ");
+    tbc.append(el("tr", {},
+      el("td", { class: "pts" }, cod, el("br"), el("span", { style: "font-weight:400;font-size:.8em" }, c.competencia.replace("Competencia específica", "CE"))),
+      el("td", {}, c.texto, c.descriptores ? el("div", { style: "font-size:.82em;color:var(--gris);margin-top:4px" }, "Descriptores: " + c.descriptores) : ""),
+      el("td", { class: "pts" }, partes)));
+  });
+  tc.append(tbc);
+  // Tabla 2: partes del examen y puntuación
+  const t = el("table", { class: "crit", style: "margin-top:14px" });
+  t.append(el("thead", {}, el("tr", {}, el("th", {}, "Parte"), el("th", {}, "Qué se evalúa"), el("th", {}, "Criterios"), el("th", {}, "Valor"))));
+  const tb = el("tbody");
+  let suma = 0;
+  EXAMEN.secciones.forEach(sec => {
+    const n = numItems(sec); suma += sec.puntos;
+    tb.append(el("tr", {},
+      el("td", {}, el("b", {}, sec.titulo), el("br"), `${n} preguntas`),
+      el("td", {}, sec.evalua),
+      el("td", { class: "pts" }, critsDe(sec).join(", ")),
+      el("td", { class: "pts" }, `${fmt(sec.puntos)} pt`, el("br"), el("span", { style: "font-weight:400;font-size:.85em" }, `${fmt(sec.puntos / n)} c/u`))));
+  });
+  t.append(tb, el("tfoot", {}, el("tr", {}, el("td", { colspan: "3" }, "Total"), el("td", { class: "pts" }, `${fmt(suma)} pt`))));
+  $("#tablaCriterios").append(tc, t);
+  NORMAS.forEach(n => $("#normas").append(el("li", {}, n)));
+  if (!FORMS.PEDIR_EMAIL) $("#bloqueEmail").classList.add("oculto");
+}
+
+/* ---------- Construcción del examen ---------- */
+function construir() {
+  const cont = $("#examen");
+  EXAMEN.secciones.forEach((sec, s) => {
+    const n = numItems(sec);
+    const caja = el("section", { class: "tarjeta", "data-sec": s });
+    caja.append(
+      el("h2", {}, sec.titulo, el("span", { class: "valor" }, `${fmt(sec.puntos)} puntos`)),
+      el("div", { class: "criterio" }, el("b", {}, `Criterios ${critsDe(sec).join(", ")}: `), sec.evalua, ` Cada acierto vale ${fmt(sec.puntos / n)} puntos.`),
+      el("p", { class: "instr" }, sec.instrucciones));
+
+    if (sec.tipo === "test") {
+      sec.preguntas.forEach((p, i) => {
+        const div = el("div", { class: "preg" }, el("div", { class: "enun" }, `${i + 1}. ${p.enunciado}`));
+        barajar(p.opciones).forEach(op => {
+          const radio = el("input", { type: "radio", name: `s${s}p${i}`, value: op, onchange: actualizarProgreso });
+          div.append(el("label", { class: "opc" }, radio, el("span", {}, op)));
+        });
+        caja.append(div);
+      });
+    }
+
+    if (sec.tipo === "relacionar") {
+      sec.items.forEach((it, i) => {
+        const sel = el("select", { "data-s": s, "data-i": i, onchange: actualizarProgreso }, el("option", { value: "" }, "— Elige —"));
+        sec.opciones.forEach(o => sel.append(el("option", { value: o }, o)));
+        caja.append(el("div", { class: "rel" }, el("div", {}, `${i + 1}. ${it.texto}`), el("div", {}, sel)));
+      });
+    }
+
+    if (sec.tipo === "completar") {
+      const b = el("div", { class: "banco", "data-banco": s });
+      barajar(sec.banco).forEach(w => b.append(el("button", { type: "button", class: "palabra", "data-w": w, onclick: () => pulsarPalabra(s, w) }, w)));
+      caja.append(b);
+      sec.frases.forEach((f, i) => {
+        const partes = f.texto.split("___");
+        const h = el("button", { type: "button", class: "hueco", "data-s": s, "data-i": i, onclick: () => pulsarHueco(s, i) }, "");
+        h.dataset.valor = "";
+        caja.append(el("div", { class: "frase" }, `${i + 1}. ${partes[0]}`, h, partes[1] || ""));
+      });
+    }
+
+    if (sec.tipo === "flechas") {
+      const orden = barajar(sec.pares.map((_, i) => i));
+      const est = flechasEstado[s] = { conexiones: {}, activo: null, orden, cont: null, svg: null };
+      const zona = el("div", { class: "flechas" });
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const izq = el("div", { class: "col izq" }), der = el("div", { class: "col der" });
+      sec.pares.forEach((p, i) => {
+        izq.append(el("button", { type: "button", class: "item", "data-lado": "izq", "data-i": i, onclick: () => pulsarIzq(s, i) }, p.izq, el("span", { class: "punto" })));
+      });
+      orden.forEach(j => {
+        der.append(el("button", { type: "button", class: "item", "data-lado": "der", "data-j": j, onclick: () => pulsarDer(s, j) }, sec.pares[j].der, el("span", { class: "punto" })));
+      });
+      zona.append(svg, izq, der);
+      est.cont = zona; est.svg = svg;
+      caja.append(zona, el("p", { class: "nota-flechas" }, "Consejo: en el móvil, pulsa primero la palabra y luego la definición."));
+    }
+    cont.append(caja);
+  });
+  window.addEventListener("resize", dibujarTodas);
+}
+
+/* ---------- Completar pulsando palabras ---------- */
+let huecoActivo = null; // { s, i }
+const hueco = (s, i) => document.querySelector(`.hueco[data-s="${s}"][data-i="${i}"]`);
+function marcarActivo() {
+  document.querySelectorAll(".hueco").forEach(h => h.classList.remove("activo"));
+  if (huecoActivo) hueco(huecoActivo.s, huecoActivo.i).classList.add("activo");
+}
+function ponerValor(s, i, w) {
+  const h = hueco(s, i);
+  if (h.dataset.valor) { const prev = document.querySelector(`[data-banco="${s}"] .palabra[data-w="${CSS.escape(h.dataset.valor)}"]`); if (prev) prev.disabled = false; }
+  h.dataset.valor = w; h.textContent = w; h.classList.toggle("lleno", !!w);
+  if (w) document.querySelector(`[data-banco="${s}"] .palabra[data-w="${CSS.escape(w)}"]`).disabled = true;
+  actualizarProgreso();
+}
+function pulsarHueco(s, i) {
+  if (entregado) return;
+  if (hueco(s, i).dataset.valor) ponerValor(s, i, "");
+  huecoActivo = (huecoActivo && huecoActivo.s === s && huecoActivo.i === i) ? null : { s, i };
+  marcarActivo();
+}
+function pulsarPalabra(s, w) {
+  if (entregado) return;
+  const n = EXAMEN.secciones[s].frases.length;
+  let destino = huecoActivo && huecoActivo.s === s ? huecoActivo.i : null;
+  if (destino === null) for (let k = 0; k < n; k++) if (!hueco(s, k).dataset.valor) { destino = k; break; }
+  if (destino === null) return;
+  ponerValor(s, destino, w);
+  // Pasa al siguiente hueco vacío
+  huecoActivo = null;
+  for (let k = 1; k <= n; k++) { const j = (destino + k) % n; if (!hueco(s, j).dataset.valor) { huecoActivo = { s, i: j }; break; } }
+  marcarActivo();
+}
+
+/* ---------- Unir con flechas ---------- */
+const COLORES = ["#b3261e", "#1f6f43", "#2f5fb3", "#c98a12", "#7b3fa0", "#0f7c8a", "#a0522d", "#d0457a", "#4a6b1f", "#5a4fcf"];
+function pulsarIzq(s, i) {
+  if (entregado) return;
+  const est = flechasEstado[s];
+  if (est.conexiones[i] !== undefined) delete est.conexiones[i];
+  est.activo = est.activo === i ? null : i;
+  refrescarFlechas(s);
+}
+function pulsarDer(s, j) {
+  if (entregado) return;
+  const est = flechasEstado[s];
+  for (const k in est.conexiones) if (est.conexiones[k] === j) delete est.conexiones[k];
+  if (est.activo !== null) { est.conexiones[est.activo] = j; est.activo = null; }
+  refrescarFlechas(s);
+}
+function refrescarFlechas(s) {
+  const est = flechasEstado[s];
+  est.cont.querySelectorAll(".item").forEach(b => {
+    b.classList.remove("activo", "unido");
+    if (b.dataset.lado === "izq") {
+      const i = +b.dataset.i;
+      if (est.activo === i) b.classList.add("activo");
+      if (est.conexiones[i] !== undefined) b.classList.add("unido");
+    } else if (Object.values(est.conexiones).includes(+b.dataset.j)) b.classList.add("unido");
+  });
+  dibujar(s);
+  actualizarProgreso();
+}
+function dibujar(s, colorFn) {
+  const est = flechasEstado[s];
+  const svg = est.svg, base = est.cont.getBoundingClientRect();
+  const paleta = COLORES.concat(["#1f7a3f", "#c0392b"]);
+  svg.innerHTML = `<defs>${paleta.map((c, k) =>
+    `<marker id="m${s}-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>`;
+  for (const [iStr, j] of Object.entries(est.conexiones)) {
+    const i = +iStr;
+    const a = est.cont.querySelector(`.izq .item[data-i="${i}"] .punto`).getBoundingClientRect();
+    const b = est.cont.querySelector(`.der .item[data-j="${j}"] .punto`).getBoundingClientRect();
+    const x1 = a.left + a.width / 2 - base.left, y1 = a.top + a.height / 2 - base.top;
+    const x2 = b.left + b.width / 2 - base.left - 8, y2 = b.top + b.height / 2 - base.top;
+    let k;
+    if (colorFn) k = colorFn(i, j) ? COLORES.length : COLORES.length + 1;
+    else k = i % COLORES.length;
+    const dx = (x2 - x1) / 2;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
+    path.setAttribute("stroke", paleta[k]); path.setAttribute("stroke-width", "3"); path.setAttribute("fill", "none");
+    path.setAttribute("stroke-linecap", "round"); path.setAttribute("marker-end", `url(#m${s}-${k})`);
+    svg.append(path);
+  }
+}
+function dibujarTodas() {
+  for (const s in flechasEstado) {
+    if (entregado && MOSTRAR_CORRECCION) dibujar(s, (i, j) => i === j); else dibujar(s);
+  }
+}
+
+/* ---------- Progreso ---------- */
+function contarRespondidas() {
+  let total = 0, hechas = 0;
+  EXAMEN.secciones.forEach((sec, s) => {
+    if (sec.tipo === "test") sec.preguntas.forEach((_, i) => { total++; if (document.querySelector(`input[name="s${s}p${i}"]:checked`)) hechas++; });
+    if (sec.tipo === "relacionar") sec.items.forEach((_, i) => { total++; if (document.querySelector(`select[data-s="${s}"][data-i="${i}"]`).value) hechas++; });
+    if (sec.tipo === "completar") sec.frases.forEach((_, i) => { total++; if (hueco(s, i).dataset.valor) hechas++; });
+    if (sec.tipo === "flechas") { total += sec.pares.length; hechas += Object.keys(flechasEstado[s].conexiones).length; }
+  });
+  return { total, hechas };
+}
+function actualizarProgreso() {
+  const { total, hechas } = contarRespondidas();
+  $("#txtprog").textContent = `${hechas} de ${total} respondidas`;
+  $("#barraProg").style.width = (total ? (hechas / total * 100) : 0) + "%";
+}
+
+/* ---------- Corrección ---------- */
+function corregir() {
+  const res = { aciertos: 0, total: 0, nota: 0, secciones: {}, criterios: {} };
+  const anotar = (sec, item, ok) => {
+    const c = item.crit || sec.crit;
+    const r = res.criterios[c] = res.criterios[c] || { aciertos: 0, total: 0 };
+    r.total++; if (ok) r.aciertos++;
+  };
+  EXAMEN.secciones.forEach((sec, s) => {
+    let a = 0, t = 0;
+    if (sec.tipo === "test") sec.preguntas.forEach((p, i) => {
+      t++; const m = document.querySelector(`input[name="s${s}p${i}"]:checked`);
+      const okT = !!(m && m.value === p.correcta); if (okT) a++; anotar(sec, p, okT);
+      if (MOSTRAR_CORRECCION) document.querySelectorAll(`input[name="s${s}p${i}"]`).forEach(r => {
+        const lab = r.closest(".opc");
+        if (r.value === p.correcta) lab.classList.add("correcta");
+        else if (r.checked) lab.classList.add("incorrecta");
+      });
+    });
+    if (sec.tipo === "relacionar") sec.items.forEach((it, i) => {
+      t++; const sel = document.querySelector(`select[data-s="${s}"][data-i="${i}"]`);
+      const ok = sel.value === it.correcta; if (ok) a++; anotar(sec, it, ok);
+      if (MOSTRAR_CORRECCION) { sel.classList.add(ok ? "bien" : "malo"); if (!ok) sel.parentNode.append(el("span", { class: "sol" }, "→ " + it.correcta)); }
+    });
+    if (sec.tipo === "completar") sec.frases.forEach((f, i) => {
+      t++; const inp = hueco(s, i);
+      const ok = f.respuestas.map(normalizar).includes(normalizar(inp.dataset.valor)); if (ok) a++; anotar(sec, f, ok);
+      if (MOSTRAR_CORRECCION) { inp.classList.add(ok ? "bien" : "malo"); if (!ok) inp.insertAdjacentElement("afterend", el("span", { class: "sol" }, "(" + f.respuestas[0] + ")")); }
+    });
+    if (sec.tipo === "flechas") {
+      const est = flechasEstado[s];
+      sec.pares.forEach((p, i) => { t++; const ok = est.conexiones[i] === i; if (ok) a++; anotar(sec, p, ok); });
+    }
+    const pts = a / t * sec.puntos;
+    res.secciones[sec.clave] = { titulo: sec.titulo, aciertos: a, total: t, puntos: pts, max: sec.puntos };
+    res.aciertos += a; res.total += t; res.nota += pts;
+  });
+  res.nota = Math.round(res.nota * 100) / 100;
+  for (const c of Object.values(res.criterios)) { c.pct = Math.round(c.aciertos / c.total * 100); c.nivel = nivelLogro(c.pct); }
+  return res;
+}
+
+/* ---------- Envío a Google Forms y cola sin conexión ---------- */
+function nuevoId() { return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
+
+async function enviar(datos) {
+  if (!FORMS.ID_FORMULARIO) throw new Error("sin-formulario");
+  const cuerpo = new URLSearchParams();
+  cuerpo.append(FORMS.CAMPO_NOMBRE, `${datos.nombre} · ${datos.curso}`);
+  cuerpo.append(FORMS.CAMPO_NOTA, FORMATO_NOTA_FORMS === "numero" ? fmt(datos.nota) : textoNota(datos.nota));
+  if (FORMS.PEDIR_EMAIL) cuerpo.append("emailAddress", datos.email);
+  await fetch(`https://docs.google.com/forms/d/e/${FORMS.ID_FORMULARIO}/formResponse`, {
+    method: "POST", mode: "no-cors",
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: cuerpo.toString()
+  });
+}
+function urlFormularioRelleno(datos) {
+  const q = new URLSearchParams({ usp: "pp_url" });
+  q.append(FORMS.CAMPO_NOMBRE, `${datos.nombre} · ${datos.curso}`);
+  q.append(FORMS.CAMPO_NOTA, FORMATO_NOTA_FORMS === "numero" ? fmt(datos.nota) : textoNota(datos.nota));
+  if (FORMS.PEDIR_EMAIL && datos.email) q.append("emailAddress", datos.email);
+  return `https://docs.google.com/forms/d/e/${FORMS.ID_FORMULARIO}/viewform?${q.toString()}`;
+}
+function guardarPendiente(datos) {
+  const cola = almacen.get(CLAVE_PEND) || [];
+  if (!cola.some(d => d.id === datos.id)) cola.push(datos);
+  almacen.set(CLAVE_PEND, cola);
+}
+function quitarPendiente(id) {
+  const cola = (almacen.get(CLAVE_PEND) || []).filter(d => d.id !== id);
+  cola.length ? almacen.set(CLAVE_PEND, cola) : almacen.del(CLAVE_PEND);
+}
+let reintentando = false;
+async function reintentarPendientes() {
+  if (reintentando || !FORMS.ID_FORMULARIO) return;
+  const cola = almacen.get(CLAVE_PEND) || [];
+  if (!cola.length) return;
+  reintentando = true;
+  for (const d of cola) { try { await enviar(d); quitarPendiente(d.id); } catch (e) {} }
+  reintentando = false;
+  if (!(almacen.get(CLAVE_PEND) || []).length) pintarEstado("ok");
+}
+window.addEventListener("online", reintentarPendientes);
+setInterval(() => { if (navigator.onLine) reintentarPendientes(); }, 30000);
+
+function pintarEstado(tipo) {
+  const e = $("#estadoEnvio"); if (!e) return;
+  const textos = {
+    enviando: ["pend", "Enviando tu nota…"],
+    ok: ["ok", "✓ Nota enviada a tu profesor/a."],
+    pend: ["pend", "⏳ No hay conexión a internet. Tu examen está guardado y la nota se enviará sola en cuanto haya conexión. Si puedes, deja esta página abierta; si la cierras, vuelve a abrir este mismo archivo cuando tengas internet. Por si acaso, descarga también el justificante."],
+    sinurl: ["err", "Este examen no tiene configurado el envío automático. Descarga el justificante y entrégaselo a tu profesor/a."]
+  };
+  const [c, t] = textos[tipo]; e.className = "estado " + c; e.textContent = t;
+}
+
+function descargarJustificante(datos) {
+  const lineas = [
+    `EXAMEN: ${EXAMEN.titulo}`, `Alumno/a: ${datos.nombre}`, `Curso: ${datos.curso}`,
+    datos.email ? `Correo: ${datos.email}` : "", `Fecha: ${new Date(datos.fecha).toLocaleString("es-ES")}`, "",
+    `CALIFICACIÓN: ${textoNota(datos.nota)}`, "",
+    ...Object.values(datos.secciones).map(x => `${x.titulo}: ${x.aciertos}/${x.total} aciertos → ${fmt(x.puntos)} de ${fmt(x.max)} puntos`),
+    "", "Nivel de logro por criterio de evaluación:",
+    ...Object.entries(datos.criterios || {}).map(([c, x]) => `Criterio ${c}: ${x.aciertos}/${x.total} (${x.pct} %) → ${x.nivel}`),
+    "", "Código de comprobación: " + datos.id
+  ].filter(l => l !== null);
+  const blob = new Blob([lineas.join("\n")], { type: "text/plain;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `examen_${normalizar(datos.nombre).replace(/ /g, "_") || "alumno"}.txt` });
+  document.body.append(a); a.click(); a.remove();
+}
+
+/* ---------- Entrega ---------- */
+async function entregar() {
+  $("#modal").classList.add("oculto");
+  entregado = true;
+  const r = corregir();
+  const datos = {
+    id: nuevoId(), fecha: new Date().toISOString(),
+    nombre: alumno.nombre, curso: alumno.curso, email: alumno.email,
+    nota: r.nota, aciertos: r.aciertos, total: r.total, secciones: r.secciones, criterios: r.criterios
+  };
+  document.querySelectorAll("#examen input, #examen select, #examen .hueco, #examen .palabra").forEach(x => x.disabled = true);
+  $("#barra").classList.add("oculto");
+  if (MOSTRAR_CORRECCION) dibujarTodas(); else $("#examen").classList.add("oculto");
+  if (BLOQUEAR_REPETIR) almacen.set(CLAVE_ENTREGADO, datos);
+
+  mostrarResultado(datos);
+  if (!FORMS.ID_FORMULARIO) { pintarEstado("sinurl"); return; }
+  guardarPendiente(datos);
+  pintarEstado("enviando");
+  try { await enviar(datos); quitarPendiente(datos.id); pintarEstado("ok"); }
+  catch (e) { pintarEstado("pend"); }
+}
+
+function mostrarResultado(datos) {
+  const r = $("#resultado");
+  r.innerHTML = "";
+  const tabla = el("table", { class: "desglose" },
+    el("tr", {}, el("th", {}, "Parte"), el("th", {}, "Aciertos"), el("th", {}, "Puntos")));
+  Object.values(datos.secciones).forEach(x => tabla.append(el("tr", {},
+    el("td", {}, x.titulo), el("td", {}, `${x.aciertos} / ${x.total}`), el("td", {}, `${fmt(x.puntos)} / ${fmt(x.max)}`))));
+  const tablaCrit = el("table", { class: "desglose" },
+    el("tr", {}, el("th", {}, "Criterio de evaluación"), el("th", {}, "Aciertos"), el("th", {}, "Nivel de logro")));
+  Object.entries(datos.criterios || {}).sort().forEach(([c, x]) => tablaCrit.append(el("tr", {},
+    el("td", {}, `Criterio ${c}`), el("td", {}, `${x.aciertos} / ${x.total} (${x.pct} %)`), el("td", {}, x.nivel))));
+  r.append(
+    el("h2", {}, "Examen entregado"),
+    el("p", {}, `${datos.nombre} · ${datos.curso}`),
+    el("div", { class: "nota" + (datos.nota < 5 ? " baja" : "") }, fmt(datos.nota)),
+    el("div", { class: "calif" + (datos.nota < 5 ? " baja" : "") }, `${calificacion(datos.nota).txt} (${calificacion(datos.nota).abr})`),
+    el("p", { class: "instr" }, "Nota sobre 10"),
+    tabla,
+    tablaCrit,
+    el("div", { id: "estadoEnvio", class: "estado pend" }, ""),
+    el("p", {}, el("button", { class: "btn sec", onclick: () => descargarJustificante(datos) }, "Descargar justificante")),
+    FORMS.ID_FORMULARIO ? el("div", { class: "respaldo" },
+      el("p", {}, "¿Tu profesor/a te dice que no le ha llegado la nota? Con internet, pulsa este botón y luego «Enviar» en el formulario:"),
+      el("a", { class: "btn", href: urlFormularioRelleno(datos), target: "_blank", rel: "noopener" }, "Abrir el formulario con mi nota")) : ""
+  );
+  r.classList.remove("oculto");
+  document.querySelector("main").prepend(r);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Inicio ---------- */
+$("#btnEmpezar").addEventListener("click", () => {
+  const n = $("#nombre").value.trim(), c = $("#curso").value.trim(), m = $("#email").value.trim();
+  if (n.length < 3 || !c) { $("#avisoInicio").textContent = "Escribe tu nombre completo y tu curso para empezar."; return; }
+  if (FORMS.PEDIR_EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) { $("#avisoInicio").textContent = "Escribe un correo electrónico válido: sin él no se puede enviar tu nota."; return; }
+  alumno = { nombre: n, curso: c, email: m };
+  $("#inicio").classList.add("oculto");
+  $("#examen").classList.remove("oculto");
+  $("#barra").classList.remove("oculto");
+  actualizarProgreso();
+  dibujarTodas();
+  window.scrollTo({ top: 0 });
+});
+$("#btnEntregar").addEventListener("click", () => {
+  const { total, hechas } = contarRespondidas();
+  $("#modalTxt").textContent = hechas < total
+    ? (total - hechas === 1 ? "Te falta 1 respuesta por contestar. Si entregas ahora, contará como 0."
+       : `Te faltan ${total - hechas} respuestas por contestar. Si entregas ahora, contarán como 0.`)
+    : "Has respondido todo. Una vez entregado no podrás cambiar las respuestas.";
+  $("#modal").classList.remove("oculto");
+});
+$("#btnCancelar").addEventListener("click", () => $("#modal").classList.add("oculto"));
+$("#btnConfirmar").addEventListener("click", entregar);
+window.addEventListener("beforeunload", e => { if (!entregado && !$("#examen").classList.contains("oculto")) { e.preventDefault(); e.returnValue = ""; } });
+
+construirCriterios();
+construir();
+
+// Si este navegador ya entregó el examen, se muestra el resultado y se reintenta el envío pendiente.
+const previo = BLOQUEAR_REPETIR ? almacen.get(CLAVE_ENTREGADO) : null;
+if (previo) {
+  entregado = true;
+  $("#inicio").classList.add("oculto");
+  $("#examen").classList.add("oculto");
+  mostrarResultado(previo);
+  const pendiente = (almacen.get(CLAVE_PEND) || []).some(d => d.id === previo.id);
+  pintarEstado(!FORMS.ID_FORMULARIO ? "sinurl" : pendiente ? "pend" : "ok");
+}
+reintentarPendientes();
+
+// Guarda el examen en el dispositivo para poder abrirlo después sin internet (solo cuando se abre desde la web).
+const esWeb = location.protocol === "https:" || location.hostname === "localhost";
+const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function avisoApp(html, extra) {
+  $("#cajaApp").classList.add("visible");
+  $("#appEstado").innerHTML = html;
+  if (extra !== undefined) { $("#appInstalar").innerHTML = ""; if (extra) $("#appInstalar").append(extra); }
+}
+if ("serviceWorker" in navigator && esWeb) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+    avisoApp('<span class="listo">✓ Examen guardado en este dispositivo.</span> Ya puedes abrirlo sin internet desde este mismo enlace' +
+      (instalada ? "." : " o instalarlo como app."));
+  }).catch(() => {});
+}
+// Botón «Instalar» (Chrome, Edge, Android)
+let eventoInstalar = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); eventoInstalar = e;
+  const b = el("button", { class: "btn", type: "button", onclick: async () => {
+    eventoInstalar.prompt(); await eventoInstalar.userChoice; eventoInstalar = null; $("#appInstalar").innerHTML = "";
+  } }, "📲 Instalar el examen como app");
+  $("#cajaApp").classList.add("visible"); $("#appInstalar").innerHTML = ""; $("#appInstalar").append(b);
+});
+window.addEventListener("appinstalled", () => { $("#appInstalar").innerHTML = "<b>App instalada.</b> Búscala en tu pantalla de inicio."; });
+// iPhone / iPad: no hay botón automático
+if (esWeb && !instalada && /iphone|ipad|ipod|macintosh/i.test(navigator.userAgent) && "ontouchend" in document) {
+  $("#cajaApp").classList.add("visible");
+  $("#appInstalar").innerHTML = "En iPad o iPhone: pulsa <b>Compartir</b> ⬆️ y después <b>Añadir a pantalla de inicio</b>.";
+}
+</script>
+</body>
+</html>
